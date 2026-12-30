@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Görünüme iliştirilen belge başı kozmetik betiğinin tutamacı. -->
+    <item name="orbit_cosmetic_script" type="id" />
+    <item name="orbit_perf_script" type="id" />
+    <!-- WebView'e bağlı sayfa içi çevirmen (PageTranslator). -->
+    <item name="orbit_translator" type="id" />
+    <!-- Document-start userscripts registered on a WebView. -->
+    <item name="orbit_userscripts" type="id" />
+    <item name="orbit_popup_script" type="id" />
+    <item name="orbit_media_script" type="id" />
+    <item name="orbit_blob_script" type="id" />
+</resources>

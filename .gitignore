@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+rust/adblock-jni/target/
+arastirma/
+
+# secrets / signing material -- kept outside the repository
+keystore.properties
+*.jks
+*.keystore
+orbit-keystore-pass.txt
+.env

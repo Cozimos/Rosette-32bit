@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the settings file is backed up. As soon as one <include> exists, everything
+  not listed is left out, so history (orbit.db), open tabs (orbit_session.xml),
+  the compiled engine (engine.bin), filter lists (filters/) and userscripts
+  (userscripts/) need no <exclude>. Lint reports an <exclude> outside an
+  included path as an error ("... is not in an included path").
+-->
+<full-backup-content>
+    <include domain="sharedpref" path="orbit.xml" />
+</full-backup-content>

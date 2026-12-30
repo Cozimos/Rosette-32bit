@@ -1,0 +1,76 @@
+name: Build 32-bit (Android 8)
+
+# Builds the armeabi-v7a APK and signs it with the debug key.
+# Optional secret DEBUG_KEYSTORE_B64 (base64 of debug.keystore) keeps the same
+# signature across builds; without it a new debug key is generated each run.
+# Download the APK from the run's "Artifacts" section.
+
+on:
+  workflow_dispatch:
+
+env:
+  BUILD_TOOLS: '36.0.0'
+  NDK_VERSION: '27.2.12479018'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Install SDK and NDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-linux-androideabi
+
+      - name: Build native engine
+        working-directory: rust/adblock-jni
+        run: |
+          cargo install cargo-ndk --locked
+          cargo ndk -t armeabi-v7a -P 21 -o ../../app/src/main/jniLibs build --release --locked
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+          gradle-home-cache-disabled: true
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew 
+          ./gradlew clean assembleRelease -x buildNativeAdblock --no-daemon --no-configuration-cache --rerun-tasks
+
+      - name: Sign with debug key
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_B64" | base64 -d > debug.keystore
+          else
+            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          bt="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          mkdir -p dist
+          "$bt/zipalign" -p -f 4 app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk aligned.apk
+          "$bt/apksigner" sign --ks debug.keystore --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android --min-sdk-version 21 \
+            --out dist/orbit-armeabi-v7a.apk aligned.apk
+          rm -f dist/*.idsig
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbit-armeabi-v7a
+          path: dist/orbit-armeabi-v7a.apk

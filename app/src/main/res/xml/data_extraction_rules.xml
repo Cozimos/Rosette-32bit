@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the settings file (orbit.xml) leaves the device, to the cloud backup and to a
+  new device. History, open tabs, the engine cache, filter lists and userscripts
+  are not listed, so they are not transferred; an <exclude> for them would be
+  outside an included path and lint rejects it.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="orbit.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="orbit.xml" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,38 @@
+[package]
+name = "adblock-jni"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "adblock_jni"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = { version = "0.21", default-features = false }
+# Default features are deliberately off: `single-thread` among them (it replaced
+# `unsync-regex-caching` in 0.13) makes the engine non-Sync, yet the engine is
+# shared across several threads of `shouldInterceptRequest`.
+# `css-validation` stops procedural filters (`:has-text` etc.) from leaking into
+# plain CSS selectors and invalidating a whole CSS block.
+adblock = { version = "0.13.6", default-features = false, features = [
+    "embedded-domain-resolver",
+    "full-regex-handling",
+    "css-validation",
+] }
+serde_json = "1"
+# To use the engine cache from a read-only mapped file without copying it.
+memmap2 = "0.9"
+
+# A small patched copy of adblock, so the engine memory can live in a mapped
+# file instead of a `Vec` (`Engine::deserialize_external`). Patched places are
+# marked "ORBIT PATCH"; they must be re-applied when adblock is updated.
+[patch.crates-io]
+adblock = { path = "vendor/adblock" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
