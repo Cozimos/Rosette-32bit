@@ -65,6 +65,7 @@ class MenuSheet(private val context: Context) {
         // ve peek yüksekliğini fiili içeriğine eşitler.
         dialog.behavior.skipCollapsed = true
         dialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        dialog.window?.setWindowAnimations(0) // no slide in or out
         dialog.show()
     }
 
@@ -107,6 +108,7 @@ class MenuSheet(private val context: Context) {
             setBackgroundDrawable(ContextCompat.getDrawable(context, R.drawable.bg_popup_menu))
             elevation = 8 * density
             isOutsideTouchable = true
+            animationStyle = 0
         }
         popup.showAsDropDown(anchor, 0, 0, Gravity.END)
     }

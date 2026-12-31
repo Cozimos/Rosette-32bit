@@ -516,9 +516,65 @@ object WebViewFactory {
     /** Турбо: GPU-облегчение — тени/blur/fixed-фоны выключены (дешевле скролл). */
     private const val GPU_SCRIPT = """
         (function () {
+          if (window.__orbitGpu) return;
+          window.__orbitGpu = 1;
           var s = document.createElement('style');
-          s.textContent = '*,*::before,*::after{box-shadow:none!important;filter:none!important;backdrop-filter:none!important;}*{background-attachment:scroll!important;}';
+          s.textContent = '*,*::before,*::after{box-shadow:none!important;filter:none!important;}*::before,*::after{backdrop-filter:none!important;}*{background-attachment:scroll!important;}';
           document.documentElement.appendChild(s);
+
+          // Nothing see-through: every tinted or frosted box becomes solid or fully clear.
+          var queue = [], waiting = false;
+          function tint(el) {
+            var cs = getComputedStyle(el);
+            var blur = cs.backdropFilter || cs.webkitBackdropFilter;
+            var frosted = !!blur && blur !== 'none';
+            var bg = (cs.backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
+            var alpha = bg.length > 3 ? bg[3] : 1;
+            if (frosted) {
+              el.style.setProperty('backdrop-filter', 'none', 'important');
+              el.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+            } else if (alpha <= 0 || alpha >= 1) return;
+            var solid = frosted || alpha >= 0.5;
+            // A dimming sheet with nothing on it must not turn into a wall over the page or a video.
+            if (solid && !el.firstElementChild && !(el.textContent || '').trim() &&
+                el.offsetWidth * el.offsetHeight > window.innerWidth * window.innerHeight * 0.3) solid = false;
+            if (solid && alpha < 0.5) {
+              // Faint frost: its own tint would be garish or hide the text, so dark behind light text, light behind dark text.
+              var t = (cs.color.match(/[\d.]+/g) || [0, 0, 0]).map(Number);
+              bg = (t[0] * 3 + t[1] * 6 + t[2]) / 10 > 140 ? [20, 20, 20] : [250, 250, 250];
+            }
+            el.style.setProperty('background-color',
+              solid ? 'rgb(' + bg[0] + ',' + bg[1] + ',' + bg[2] + ')' : 'transparent', 'important');
+          }
+          // Small batches, so an old phone keeps scrolling.
+          function work() {
+            for (var i = 0; i < 200 && queue.length; i++) tint(queue.pop());
+            waiting = queue.length > 0;
+            if (waiting) setTimeout(work, 100);
+          }
+          function add(node) {
+            if (!node || node.nodeType !== 1 || queue.length > 4000) return;
+            var all = node.getElementsByTagName('*');
+            for (var i = Math.min(all.length, 3000) - 1; i >= 0; i--) queue.push(all[i]);
+            queue.push(node);
+            if (!waiting) { waiting = true; setTimeout(work, 300); }
+          }
+          function start() {
+            add(document.body);
+            new MutationObserver(function (list) {
+              for (var i = 0; i < list.length; i++) {
+                var m = list[i];
+                if (m.type === 'attributes') {
+                  if (queue.length < 4000) queue.push(m.target);
+                  if (!waiting) { waiting = true; setTimeout(work, 300); }
+                } else {
+                  for (var j = 0; j < m.addedNodes.length; j++) add(m.addedNodes[j]);
+                }
+              }
+            }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+            window.addEventListener('load', function () { add(document.body); });
+          }
+          if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
         })();
     """
 }

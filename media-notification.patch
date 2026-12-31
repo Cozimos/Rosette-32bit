@@ -1,0 +1,40 @@
+diff --git a/app/src/main/java/com/orbit/browser/media/PlaybackService.kt b/app/src/main/java/com/orbit/browser/media/PlaybackService.kt
+index 4a3d0fc..672cb1b 100644
+--- a/app/src/main/java/com/orbit/browser/media/PlaybackService.kt
++++ b/app/src/main/java/com/orbit/browser/media/PlaybackService.kt
+@@ -30,6 +30,7 @@ import androidx.media3.exoplayer.ExoPlayer
+ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+ import androidx.media3.exoplayer.source.MediaSource
+ import androidx.media3.exoplayer.source.MergingMediaSource
++import androidx.media3.session.CommandButton
+ import androidx.media3.session.DefaultMediaNotificationProvider
+ import androidx.media3.session.MediaSession
+ import androidx.media3.session.MediaSessionService
+@@ -296,7 +297,26 @@ class PlaybackService : MediaSessionService() {
+                 PlayerSettings.setRepeatOne(repeatMode == Player.REPEAT_MODE_ONE)
+             }
+         })
+-        session = MediaSession.Builder(this, SingleItemPlayer(player)).build()
++        // Android 8 has no draggable bar in notifications, so jumps of 10 s sit beside play / pause.
++        val jumps = listOf(
++            CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
++                .setDisplayName("-10 s")
++                .setPlayerCommand(Player.COMMAND_SEEK_BACK)
++                .setSlots(CommandButton.SLOT_BACK)
++                .build(),
++            CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
++                .setDisplayName("+10 s")
++                .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
++                .setSlots(CommandButton.SLOT_FORWARD)
++                .build()
++        )
++        val made = MediaSession.Builder(this, SingleItemPlayer(player))
++            .setMediaButtonPreferences(jumps)
++            .build()
++        session = made
++        // Nothing connects a controller here, so the session is registered by hand; without this the
++        // media notification is never built and "Preparing…" stays.
++        addSession(made)
+         instance = this
+         val cbs = ArrayList(waiting)
+         waiting.clear()

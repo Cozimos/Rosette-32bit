@@ -123,6 +123,7 @@ class TabsSheet(
         // sürüklemeye gerek bırakmıyor.
         dialog.behavior.skipCollapsed = true
         dialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        dialog.window?.setWindowAnimations(0) // no slide in or out
         dialog.show()
     }
 
