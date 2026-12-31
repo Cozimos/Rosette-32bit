@@ -407,11 +407,69 @@ object WebViewFactory {
         applyUserAgent(web, desktop)
         s.useWideViewPort = true
         s.loadWithOverviewMode = true
+        applyDesktopViewport(web, desktop)
+    }
+
+    private val desktopScripts = java.util.WeakHashMap<WebView, ScriptHandler>()
+    private val desktopViews = java.util.Collections.newSetFromMap(java.util.WeakHashMap<WebView, Boolean>())
+
+    /** A browser identity alone is not enough: pages also pin their width with a viewport tag. */
+    private const val DESKTOP_VIEWPORT_JS = """
+        (function () {
+          if (window !== window.top || window.__orbitDesktop) return;
+          window.__orbitDesktop = 1;
+          function content() {
+            return 'width=1280, initial-scale=' + ((window.screen.width || 360) / 1280).toFixed(3);
+          }
+          function fix() {
+            var want = content(), all = document.querySelectorAll('meta[name=viewport]');
+            if (!all.length) {
+              if (!document.head) return;
+              var m = document.createElement('meta');
+              m.name = 'viewport';
+              m.content = want;
+              document.head.appendChild(m);
+              return;
+            }
+            for (var i = 0; i < all.length; i++) {
+              if (all[i].getAttribute('content') !== want) all[i].setAttribute('content', want);
+            }
+          }
+          fix();
+          new MutationObserver(fix).observe(document, { childList: true, subtree: true });
+          // Tags rewritten in place later on.
+          window.addEventListener('load', fix);
+          setTimeout(fix, 2000);
+        })();
+    """
+
+    private fun applyDesktopViewport(web: WebView, desktop: Boolean) {
+        desktopScripts.remove(web)?.remove()
+        if (!desktop) {
+            desktopViews.remove(web)
+            return
+        }
+        desktopViews.add(web)
+        if (Features.documentStartScript) {
+            desktopScripts[web] = WebViewCompat.addDocumentStartJavaScript(web, DESKTOP_VIEWPORT_JS, setOf("*"))
+        }
+    }
+
+    /** Older WebViews have no document-start scripts: run it when the page has loaded. */
+    fun desktopFallback(web: WebView) {
+        if (!Features.documentStartScript && web in desktopViews) web.evaluateJavascript(DESKTOP_VIEWPORT_JS, null)
     }
 
     fun setDesktopMode(web: WebView, desktop: Boolean) {
         applyDesktopMode(web, desktop)
-        web.reload()
+        // m.youtube.com stays the phone site whatever the browser says it is.
+        val url = web.url.orEmpty()
+        if (desktop && url.startsWith("https://m.youtube.com/")) {
+            val full = url.replaceFirst("//m.", "//www.")
+            web.loadUrl(android.net.Uri.parse(full).buildUpon().appendQueryParameter("app", "desktop").build().toString())
+        } else {
+            web.reload()
+        }
     }
 
     /**

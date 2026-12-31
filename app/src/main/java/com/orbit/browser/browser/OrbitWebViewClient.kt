@@ -418,6 +418,7 @@ class OrbitWebViewClient(
         callbacks.onPageFinished(tab)
         // Belge başında enjeksiyon desteklenmiyorsa ikinci deneme burada olur.
         injectCosmetic(view, url)
+        WebViewFactory.desktopFallback(view)
         UserScripts.get(context).inject(view, url, UserScripts.Phase.END)
         if (!WebViewFactory.Features.documentStartScript) view.evaluateJavascript(WebViewFactory.NO_DRAG_JS, null)
     }
