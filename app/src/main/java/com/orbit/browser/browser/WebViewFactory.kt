@@ -48,9 +48,6 @@ object WebViewFactory {
         val forceDark: Boolean by lazy {
             WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)
         }
-        val safeBrowsing: Boolean by lazy {
-            WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)
-        }
     }
 
     /** Belge başı performans betiği ve onu üreten kaynak metin; değişmediyse yeniden eklenmez. */
@@ -110,7 +107,6 @@ object WebViewFactory {
         }
 
         applyTheme(web, prefs)
-        applySafeBrowsing(s, prefs)
         applyCosmeticRuntime(context, web, prefs)
         applyPerfRuntime(context, web, prefs)
 
@@ -188,17 +184,6 @@ object WebViewFactory {
                 web.settings,
                 if (forceDark) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
             )
-        }
-    }
-
-    /**
-     * Safe Browsing her gezinmeye bir denetim turu ekler; zayıf cihazlarda
-     * bu, adres girildikten sonraki ilk baytın gecikmesinde hissedilir.
-     * Varsayılan açık kalır, isteyen Ayarlar > Gizlilik'ten kapatabilir.
-     */
-    private fun applySafeBrowsing(s: WebSettings, prefs: Prefs) {
-        if (Features.safeBrowsing) {
-            WebSettingsCompat.setSafeBrowsingEnabled(s, prefs.safeBrowsing)
         }
     }
 

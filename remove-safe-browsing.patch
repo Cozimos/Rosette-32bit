@@ -1,0 +1,146 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index a97bc2a..5063d87 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -161,5 +161,10 @@
+                 <action android:name="androidx.media3.session.MediaSessionService" />
+             </intent-filter>
+         </service>
++
++        <!-- WebView checks sites with Google Safe Browsing unless told not to. -->
++        <meta-data
++            android:name="android.webkit.WebView.EnableSafeBrowsing"
++            android:value="false" />
+     </application>
+ </manifest>
+diff --git a/app/src/main/java/com/orbit/browser/browser/WebViewFactory.kt b/app/src/main/java/com/orbit/browser/browser/WebViewFactory.kt
+index 17548d7..d4bdf16 100644
+--- a/app/src/main/java/com/orbit/browser/browser/WebViewFactory.kt
++++ b/app/src/main/java/com/orbit/browser/browser/WebViewFactory.kt
+@@ -48,9 +48,6 @@ object WebViewFactory {
+         val forceDark: Boolean by lazy {
+             WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)
+         }
+-        val safeBrowsing: Boolean by lazy {
+-            WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)
+-        }
+     }
+ 
+     /** Belge başı performans betiği ve onu üreten kaynak metin; değişmediyse yeniden eklenmez. */
+@@ -110,7 +107,6 @@ object WebViewFactory {
+         }
+ 
+         applyTheme(web, prefs)
+-        applySafeBrowsing(s, prefs)
+         applyCosmeticRuntime(context, web, prefs)
+         applyPerfRuntime(context, web, prefs)
+ 
+@@ -191,17 +187,6 @@ object WebViewFactory {
+         }
+     }
+ 
+-    /**
+-     * Safe Browsing her gezinmeye bir denetim turu ekler; zayıf cihazlarda
+-     * bu, adres girildikten sonraki ilk baytın gecikmesinde hissedilir.
+-     * Varsayılan açık kalır, isteyen Ayarlar > Gizlilik'ten kapatabilir.
+-     */
+-    private fun applySafeBrowsing(s: WebSettings, prefs: Prefs) {
+-        if (Features.safeBrowsing) {
+-            WebSettingsCompat.setSafeBrowsingEnabled(s, prefs.safeBrowsing)
+-        }
+-    }
+-
+     /**
+      * Kozmetik çalışma zamanını sayfa betiklerinden *önce* çalıştırır.
+      *
+diff --git a/app/src/main/java/com/orbit/browser/data/Prefs.kt b/app/src/main/java/com/orbit/browser/data/Prefs.kt
+index 247ba39..76ce55d 100644
+--- a/app/src/main/java/com/orbit/browser/data/Prefs.kt
++++ b/app/src/main/java/com/orbit/browser/data/Prefs.kt
+@@ -102,14 +102,6 @@ class Prefs(context: Context) {
+         get() = sp.getBoolean(KEY_DNT, true)
+         set(v) = sp.edit { putBoolean(KEY_DNT, v) }
+ 
+-    /**
+-     * Google Safe Browsing. Kapatmak gezinme gecikmesini düşürür (her adres
+-     * için yapılan denetim kalkar) ama kötü amaçlı site uyarısı da kalkar.
+-     */
+-    var safeBrowsing: Boolean
+-        get() = sp.getBoolean(KEY_SAFE_BROWSING, true)
+-        set(v) = sp.edit { putBoolean(KEY_SAFE_BROWSING, v) }
+-
+     var saveHistory: Boolean
+         get() = sp.getBoolean(KEY_HISTORY, true)
+         set(v) = sp.edit { putBoolean(KEY_HISTORY, v) }
+@@ -486,7 +478,6 @@ class Prefs(context: Context) {
+         private const val KEY_JS = "javascript"
+         private const val KEY_3P_COOKIES = "block_3p_cookies"
+         private const val KEY_DNT = "do_not_track"
+-        private const val KEY_SAFE_BROWSING = "safe_browsing"
+         private const val KEY_HISTORY = "save_history"
+         private const val KEY_CLEAR_EXIT = "clear_on_exit"
+         private const val KEY_ADBLOCK = "adblock"
+diff --git a/app/src/main/java/com/orbit/browser/potoken/PoTokenWebView.kt b/app/src/main/java/com/orbit/browser/potoken/PoTokenWebView.kt
+index b989e6e..098e912 100644
+--- a/app/src/main/java/com/orbit/browser/potoken/PoTokenWebView.kt
++++ b/app/src/main/java/com/orbit/browser/potoken/PoTokenWebView.kt
+@@ -9,8 +9,6 @@ import android.webkit.JavascriptInterface
+ import android.webkit.WebChromeClient
+ import android.webkit.WebView
+ import androidx.annotation.MainThread
+-import androidx.webkit.WebSettingsCompat
+-import androidx.webkit.WebViewFeature
+ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
+ import io.reactivex.rxjava3.core.Single
+ import io.reactivex.rxjava3.core.SingleEmitter
+@@ -35,9 +33,6 @@ class PoTokenWebView private constructor(
+         val webViewSettings = webView.settings
+         //noinspection SetJavaScriptEnabled we want to use JavaScript!
+         webViewSettings.javaScriptEnabled = true
+-        if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
+-            WebSettingsCompat.setSafeBrowsingEnabled(webViewSettings, false)
+-        }
+         webViewSettings.userAgentString = USER_AGENT
+         webViewSettings.blockNetworkLoads = true // the WebView does not need internet access
+ 
+diff --git a/app/src/main/java/com/orbit/browser/ui/SettingsActivity.kt b/app/src/main/java/com/orbit/browser/ui/SettingsActivity.kt
+index bf8b214..d2ebedf 100644
+--- a/app/src/main/java/com/orbit/browser/ui/SettingsActivity.kt
++++ b/app/src/main/java/com/orbit/browser/ui/SettingsActivity.kt
+@@ -179,10 +179,6 @@ class SettingsActivity : AppCompatActivity() {
+             prefs.blockThirdPartyCookies = it
+         }
+         switch(getString(R.string.pref_dnt), null, prefs.doNotTrack) { prefs.doNotTrack = it }
+-        switch(
+-            getString(R.string.pref_safe_browsing), getString(R.string.pref_safe_browsing_sum),
+-            prefs.safeBrowsing
+-        ) { prefs.safeBrowsing = it }
+         action(getString(R.string.pref_doh), dohNames()[prefs.dohMode.coerceIn(0, Doh.CUSTOM)]) {
+             chooseDoh()
+         }
+diff --git a/app/src/main/res/values-tr/strings.xml b/app/src/main/res/values-tr/strings.xml
+index 163e814..3719c01 100644
+--- a/app/src/main/res/values-tr/strings.xml
++++ b/app/src/main/res/values-tr/strings.xml
+@@ -85,8 +85,6 @@
+     <string name="pref_js">JavaScript</string>
+     <string name="pref_3p_cookies">Üçüncü taraf çerezleri engelle</string>
+     <string name="pref_dnt">İzlenmek istemiyorum (DNT + GPC)</string>
+-    <string name="pref_safe_browsing">Güvenli Gezinme</string>
+-    <string name="pref_safe_browsing_sum">Zararlı site uyarısı; kapatmak açılış gecikmesini azaltır</string>
+     <string name="pref_history">Geçmişi kaydet</string>
+     <string name="pref_clear_exit">Çıkışta verileri temizle</string>
+     <string name="pref_clear_now">Tarama verilerini temizle</string>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index f8eb1e0..e5650fb 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -89,8 +89,6 @@
+     <string name="pref_js">JavaScript</string>
+     <string name="pref_3p_cookies">Block third-party cookies</string>
+     <string name="pref_dnt">Do Not Track (DNT + GPC)</string>
+-    <string name="pref_safe_browsing">Safe Browsing</string>
+-    <string name="pref_safe_browsing_sum">Malicious site warning; disabling reduces load latency</string>
+     <string name="pref_history">Save browsing history</string>
+     <string name="pref_clear_exit">Clear data on exit</string>
+     <string name="pref_clear_now">Clear browsing data</string>

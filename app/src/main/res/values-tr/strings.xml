@@ -85,8 +85,6 @@
     <string name="pref_js">JavaScript</string>
     <string name="pref_3p_cookies">Üçüncü taraf çerezleri engelle</string>
     <string name="pref_dnt">İzlenmek istemiyorum (DNT + GPC)</string>
-    <string name="pref_safe_browsing">Güvenli Gezinme</string>
-    <string name="pref_safe_browsing_sum">Zararlı site uyarısı; kapatmak açılış gecikmesini azaltır</string>
     <string name="pref_history">Geçmişi kaydet</string>
     <string name="pref_clear_exit">Çıkışta verileri temizle</string>
     <string name="pref_clear_now">Tarama verilerini temizle</string>

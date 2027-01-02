@@ -189,7 +189,9 @@ class UserScriptsActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
 
-        val input = EditText(this).apply {
+        // A view made in code only gets a scroll bar from its theme.
+        val themed = android.view.ContextThemeWrapper(this, R.style.ThemeOverlay_Orbit_Editor)
+        val input = EditText(themed).apply {
             setText(text)
             typeface = android.graphics.Typeface.MONOSPACE
             textSize = 12f

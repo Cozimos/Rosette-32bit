@@ -1,0 +1,37 @@
+diff --git a/app/src/main/java/com/orbit/browser/ui/MainActivity.kt b/app/src/main/java/com/orbit/browser/ui/MainActivity.kt
+index 4377385..a5eff39 100644
+--- a/app/src/main/java/com/orbit/browser/ui/MainActivity.kt
++++ b/app/src/main/java/com/orbit/browser/ui/MainActivity.kt
+@@ -550,7 +550,23 @@ class MainActivity : AppCompatActivity(),
+             hideKeyboard()
+             hideSuggestions()
+         }
+-        binding.suggestions.layoutManager = LinearLayoutManager(this)
++        // RecyclerView ignores maxHeight, so the limit is set here: the list never pushes into the bar.
++        val cap = (280 * resources.displayMetrics.density).toInt()
++        val keep = resources.getDimensionPixelSize(R.dimen.bottom_bar_height)
++        binding.suggestions.layoutManager = object : LinearLayoutManager(this) {
++            override fun setMeasuredDimension(childrenBounds: android.graphics.Rect, wSpec: Int, hSpec: Int) {
++                var limit = cap
++                if (View.MeasureSpec.getMode(hSpec) != View.MeasureSpec.UNSPECIFIED) {
++                    limit = minOf(cap, maxOf(0, View.MeasureSpec.getSize(hSpec) - keep))
++                }
++                super.setMeasuredDimension(
++                    childrenBounds, wSpec, View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST)
++                )
++            }
++        }.apply {
++            // Best match next to the bar, the rest upward.
++            reverseLayout = !urlBarOnTop
++        }
+         binding.suggestions.adapter = suggestions
+ 
+         binding.urlBar.setOnEditorActionListener { v, actionId, event ->
+@@ -630,6 +646,7 @@ class MainActivity : AppCompatActivity(),
+         db.suggestWithOnlineAsync(query, showOnline, engineUrl) { items ->
+             if (token != suggestToken || !binding.urlBar.hasFocus()) return@suggestWithOnlineAsync
+             suggestions.submit(items)
++            binding.suggestions.scrollToPosition(0)
+             binding.suggestions.visibility =
+                 if (items.isEmpty()) View.GONE else View.VISIBLE
+         }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Replaces Media3's dark strip behind the time and buttons; the screen dim already covers it. -->
+    <color name="exo_bottom_bar_background">#00000000</color>
+</resources>

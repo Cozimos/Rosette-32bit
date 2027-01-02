@@ -88,4 +88,12 @@
         <item name="android:background">@drawable/bg_bottom_sheet</item>
         <item name="backgroundTint">@color/orbit_surface_container_low</item>
     </style>
+
+    <!-- Thin, always visible scroll bar for the userscript editor. -->
+    <style name="ThemeOverlay.Orbit.Editor" parent="">
+        <item name="android:scrollbars">vertical</item>
+        <item name="android:scrollbarSize">4dp</item>
+        <item name="android:fadeScrollbars">false</item>
+        <item name="android:scrollbarStyle">insideOverlay</item>
+    </style>
 </resources>

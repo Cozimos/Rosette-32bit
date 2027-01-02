@@ -102,14 +102,6 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_DNT, true)
         set(v) = sp.edit { putBoolean(KEY_DNT, v) }
 
-    /**
-     * Google Safe Browsing. Kapatmak gezinme gecikmesini düşürür (her adres
-     * için yapılan denetim kalkar) ama kötü amaçlı site uyarısı da kalkar.
-     */
-    var safeBrowsing: Boolean
-        get() = sp.getBoolean(KEY_SAFE_BROWSING, true)
-        set(v) = sp.edit { putBoolean(KEY_SAFE_BROWSING, v) }
-
     var saveHistory: Boolean
         get() = sp.getBoolean(KEY_HISTORY, true)
         set(v) = sp.edit { putBoolean(KEY_HISTORY, v) }
@@ -262,11 +254,7 @@ class Prefs(context: Context) {
 
     /** Bu yapılandırma için gerçekten kullanılacak konum ("top" ya da "bottom"). */
     fun effectiveUrlBarPosition(smallestScreenWidthDp: Int): String =
-        when (urlBarPosition) {
-            URL_BAR_TOP -> URL_BAR_TOP
-            URL_BAR_BOTTOM -> URL_BAR_BOTTOM
-            else -> if (smallestScreenWidthDp >= TABLET_SW_THRESHOLD_DP) URL_BAR_TOP else URL_BAR_BOTTOM
-        }
+        URL_BAR_BOTTOM // the only position; an older "top" choice is ignored
 
     /** 1 GB RAM'de aynı anda canlı tutulacak WebView sayısı. */
     var liveTabLimit: Int
@@ -486,7 +474,6 @@ class Prefs(context: Context) {
         private const val KEY_JS = "javascript"
         private const val KEY_3P_COOKIES = "block_3p_cookies"
         private const val KEY_DNT = "do_not_track"
-        private const val KEY_SAFE_BROWSING = "safe_browsing"
         private const val KEY_HISTORY = "save_history"
         private const val KEY_CLEAR_EXIT = "clear_on_exit"
         private const val KEY_ADBLOCK = "adblock"
